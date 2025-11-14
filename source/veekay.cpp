@@ -19,8 +19,9 @@
 
 namespace {
 
-constexpr uint32_t window_default_width = 1280;
-constexpr uint32_t window_default_height = 720;
+constexpr uint32_t window_default_width = 1600;
+constexpr uint32_t window_default_height = 900;
+constexpr bool window_start_fullscreen = false;
 constexpr char window_title[] = "Veekay";
 
 constexpr uint32_t max_frames_in_flight = 2;
@@ -96,8 +97,30 @@ int veekay::run(const veekay::ApplicationInfo& app_info) {
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
-	window = glfwCreateWindow(window_default_width, window_default_height,
-	                          window_title, nullptr, nullptr);
+	GLFWmonitor* window_monitor = nullptr;
+	int window_width = static_cast<int>(window_default_width);
+	int window_height = static_cast<int>(window_default_height);
+
+	if (window_start_fullscreen) {
+		window_monitor = glfwGetPrimaryMonitor();
+		if (window_monitor != nullptr) {
+			const GLFWvidmode* video_mode = glfwGetVideoMode(window_monitor);
+			if (video_mode != nullptr) {
+				window_width = video_mode->width;
+				window_height = video_mode->height;
+
+				glfwWindowHint(GLFW_RED_BITS, video_mode->redBits);
+				glfwWindowHint(GLFW_GREEN_BITS, video_mode->greenBits);
+				glfwWindowHint(GLFW_BLUE_BITS, video_mode->blueBits);
+				glfwWindowHint(GLFW_REFRESH_RATE, video_mode->refreshRate);
+			} else {
+				window_monitor = nullptr;
+			}
+		}
+	}
+
+	window = glfwCreateWindow(window_width, window_height,
+	                          window_title, window_monitor, nullptr);
 	if (!window) {
 		std::cerr << "Failed to create GLFW window\n";
 		return 1;
@@ -116,8 +139,8 @@ int veekay::run(const veekay::ApplicationInfo& app_info) {
 	app.window_width = framebuffer_width;
 	app.window_height = framebuffer_height;
 #else
-	app.window_width = window_default_width;
-	app.window_height = window_default_height;
+	app.window_width = static_cast<uint32_t>(window_width);
+	app.window_height = static_cast<uint32_t>(window_height);
 #endif
 
 	{ // NOTE: Initialize Vulkan: grab device and create swapchain
@@ -217,6 +240,14 @@ int veekay::run(const veekay::ApplicationInfo& app_info) {
 		IMGUI_CHECKVERSION();
 		ImGui::CreateContext();
 		ImGuiIO& io = ImGui::GetIO(); (void)io;
+
+		io.Fonts->Clear();
+		const ImWchar* ranges = io.Fonts->GetGlyphRangesCyrillic();
+		ImFont* font = io.Fonts->AddFontFromFileTTF("./assets/Roboto-Regular.ttf", 18.0f, nullptr, ranges);
+		if (font == nullptr) {
+			font = io.Fonts->AddFontDefault();
+		}
+		io.FontDefault = font;
 
 		ImGui::StyleColorsDark();
 
