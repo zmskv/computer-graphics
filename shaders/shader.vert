@@ -8,7 +8,7 @@ layout (location = 0) out vec3 f_position;
 layout (location = 1) out vec3 f_normal;
 layout (location = 2) out vec2 f_uv;
 
-layout (binding = 0, std140) uniform SceneUniforms {
+layout (set = 0, binding = 0, std140) uniform SceneUniforms {
 	mat4 view_projection;
 	mat4 view;
 	vec4 camera_position;
@@ -18,7 +18,7 @@ layout (binding = 0, std140) uniform SceneUniforms {
 	vec4 light_counts;
 };
 
-layout (binding = 1, std140) uniform ModelUniforms {
+layout (set = 0, binding = 1, std140) uniform ModelUniforms {
 	mat4 model;
 	vec4 albedo_color;
 	vec4 specular_color;
